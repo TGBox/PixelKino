@@ -90,6 +90,7 @@ def run(folder: Path, events: Optional[Events] = None,
             events.on_done(video, url, skipped)
         except QuotaExceeded:
             result.quota_hit = True
+            events.on_error(video, Exception("YouTube-Tageslimit erreicht, Rest wird beim nächsten Start hochgeladen."))
             break
         except Exception as err:  # ein kaputtes Video soll den Rest nicht aufhalten
             result.failed.append(video)

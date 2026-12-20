@@ -69,7 +69,7 @@ class Uploader:
                 if status and on_progress:
                     on_progress(status.progress())
             except HttpError as err:
-                if err.resp.status == 403 and _reason(err) in QUOTA_REASONS:
+                if _reason(err) in QUOTA_REASONS:  # kommt je nach Limit als 400 oder 403
                     raise QuotaExceeded(_reason(err)) from err
                 if err.resp.status not in RETRY_STATUS or tries >= 5:
                     raise
