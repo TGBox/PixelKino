@@ -36,5 +36,7 @@ Lauf (z. B. YouTube-Tageslimit) macht beim nächsten Start dort weiter und lädt
 ## Oberfläche und .exe
 
 - Starten beim Entwickeln: `python PixelKino.pyw`
-- .exe bauen: `build.bat` ausführen. Ergebnis: `dist\PixelKino.exe` plus `client_secret.json` daneben.
-  Beide Dateien zusammen in einen beliebigen Ordner kopieren; `token.json` (Anmeldung) entsteht dort beim ersten Start.
+- .exe bauen: `build.bat` ausführen. Ergebnis: `dist\PixelKino.exe`, eine einzelne Datei mit eingebetteter
+  `client_secret.json`. Die Anmeldung (`token.json`) speichert die .exe unter `%LOCALAPPDATA%\PixelKino`.
+- Die .exe nicht weitergeben: Wer sie hat, kann die eingebetteten Zugangsdaten auslesen und das
+  API-Kontingent des Google-Projekts mitbenutzen (hochladen kann er trotzdem nur in seinen eigenen Kanal).
