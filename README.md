@@ -21,3 +21,14 @@ und für jedes Video einen druckfähigen QR-Code erzeugt, zum Einfügen in Fotob
 - Das tägliche API-Kontingent begrenzt die Zahl der Uploads pro Tag.
 
 Siehe https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits
+
+## Benutzung (Kommandozeile, bis die Oberfläche fertig ist)
+
+```
+python -m pip install -r requirements.txt
+python -m pixelkino "C:\Pfad\zum\Videoordner"
+```
+
+Ergebnis im Unterordner `PixelKino_QR` des Videoordners: ein QR-Code (PNG, 300 dpi) pro Video
+mit gleichem Dateinamen, `links.csv` mit allen Links und `upload_state.json`. Ein abgebrochener
+Lauf (z. B. YouTube-Tageslimit) macht beim nächsten Start dort weiter und lädt nichts doppelt hoch.
