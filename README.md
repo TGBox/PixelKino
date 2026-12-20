@@ -32,3 +32,9 @@ python -m pixelkino "C:\Pfad\zum\Videoordner"
 Ergebnis im Unterordner `PixelKino_QR` des Videoordners: ein QR-Code (PNG, 300 dpi) pro Video
 mit gleichem Dateinamen, `links.csv` mit allen Links und `upload_state.json`. Ein abgebrochener
 Lauf (z. B. YouTube-Tageslimit) macht beim nächsten Start dort weiter und lädt nichts doppelt hoch.
+
+## Oberfläche und .exe
+
+- Starten beim Entwickeln: `python PixelKino.pyw`
+- .exe bauen: `build.bat` ausführen. Ergebnis: `dist\PixelKino.exe` plus `client_secret.json` daneben.
+  Beide Dateien zusammen in einen beliebigen Ordner kopieren; `token.json` (Anmeldung) entsteht dort beim ersten Start.
