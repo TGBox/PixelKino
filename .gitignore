@@ -17,3 +17,6 @@ output/
 qr_codes/
 *.log
 upload_state.json
+
+# Testvideos
+testdata/
