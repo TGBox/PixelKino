@@ -1,7 +1,8 @@
 """Lädt alle Videos eines Ordners hoch und erzeugt pro Video einen QR-Code.
 
-Der Fortschritt wird in <Ordner>/PixelKino_QR/upload_state.json gespeichert,
-sodass ein abgebrochener Lauf beim nächsten Start dort weitermacht.
+Welche Videos schon hochgeladen sind, steht in <Videoordner>/.pixelkino.json.
+So macht ein abgebrochener Lauf beim nächsten Start dort weiter, egal wohin
+die QR-Codes gespeichert werden.
 """
 import csv
 import json
@@ -15,6 +16,7 @@ from .youtube import QuotaExceeded, Uploader
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".wmv", ".mts", ".m2ts",
               ".3gp", ".webm", ".mpg", ".mpeg"}
 OUT_DIR_NAME = "PixelKino_QR"
+STATE_NAME = ".pixelkino.json"
 
 
 def find_videos(folder: Path) -> List[Path]:
@@ -62,14 +64,24 @@ def _write_csv(out_dir: Path, videos: List[Path], state: dict) -> None:
                 w.writerow([v.name, video_url(state[v.name]), f"{v.stem}.png"])
 
 
+def default_out_dir(folder: Path) -> Path:
+    return Path(folder) / OUT_DIR_NAME
+
+
 def run(folder: Path, events: Optional[Events] = None,
-        uploader_factory: Callable[[], Uploader] = Uploader) -> Result:
+        uploader_factory: Callable[[], Uploader] = Uploader,
+        out_dir: Optional[Path] = None) -> Result:
     events = events or Events()
     folder = Path(folder)
-    out_dir = folder / OUT_DIR_NAME
-    out_dir.mkdir(exist_ok=True)
-    state_file = out_dir / "upload_state.json"
-    state = _load_state(state_file)          # Dateiname -> YouTube-ID
+    out_dir = Path(out_dir) if out_dir else default_out_dir(folder)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    state_file = folder / STATE_NAME
+    legacy = default_out_dir(folder) / "upload_state.json"   # Speicherort bis Version 0.1
+    state = _load_state(legacy)
+    state.update(_load_state(state_file))    # Dateiname -> YouTube-ID
+    if legacy.exists():
+        _save_state(state_file, state)
+        legacy.unlink()
     videos = find_videos(folder)
     result = Result(out_dir)
     uploader = None

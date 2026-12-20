@@ -29,8 +29,9 @@ python -m pip install -r requirements.txt
 python -m pixelkino "C:\Pfad\zum\Videoordner"
 ```
 
-Ergebnis im Unterordner `PixelKino_QR` des Videoordners: ein QR-Code (PNG, 300 dpi) pro Video
-mit gleichem Dateinamen, `links.csv` mit allen Links und `upload_state.json`. Ein abgebrochener
+Optional als zweites Argument ein Zielordner für die QR-Codes (Standard: Unterordner `PixelKino_QR`
+des Videoordners). Ergebnis: ein QR-Code (PNG, 300 dpi) pro Video mit gleichem Dateinamen und
+`links.csv` mit allen Links. Welche Videos schon hochgeladen sind, merkt sich `.pixelkino.json` im Videoordner. Ein abgebrochener
 Lauf (z. B. YouTube-Tageslimit) macht beim nächsten Start dort weiter und lädt nichts doppelt hoch.
 
 ## Oberfläche und .exe

@@ -1,4 +1,4 @@
-"""Kommandozeile:  python -m pixelkino "C:\\Pfad\\zum\\Videoordner" """
+"""Kommandozeile:  python -m pixelkino "C:\\Videoordner" ["C:\\Zielordner für QR-Codes"]"""
 import sys
 from pathlib import Path
 
@@ -6,8 +6,8 @@ from . import batch
 
 
 def main() -> int:
-    if len(sys.argv) != 2 or not Path(sys.argv[1]).is_dir():
-        print('Aufruf: python -m pixelkino "C:\\Pfad\\zum\\Videoordner"')
+    if len(sys.argv) not in (2, 3) or not Path(sys.argv[1]).is_dir():
+        print('Aufruf: python -m pixelkino "C:\\Videoordner" ["C:\\Zielordner für QR-Codes"]')
         return 2
     ev = batch.Events(
         on_start=lambda i, n, v: print(f"[{i}/{n}] {v.name}"),
@@ -15,7 +15,7 @@ def main() -> int:
         on_done=lambda v, url, skipped: print(f"   {'schon hochgeladen' if skipped else 'fertig'}: {url}"),
         on_error=lambda v, e: print(f"   FEHLER: {e}"),
     )
-    res = batch.run(Path(sys.argv[1]), ev)
+    res = batch.run(Path(sys.argv[1]), ev, out_dir=Path(sys.argv[2]) if len(sys.argv) == 3 else None)
     print(f"\n{len(res.done)} QR-Codes in {res.out_dir}")
     if res.failed:
         print(f"{len(res.failed)} Videos fehlgeschlagen, einfach nochmal starten.")

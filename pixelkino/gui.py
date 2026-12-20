@@ -20,7 +20,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"PixelKino {__version__}")
-        self.geometry("640x460")
+        self.geometry("660x500")
         self.minsize(520, 380)
         try:
             self.iconbitmap(str(_resource("assets/PixelKino.ico")))
@@ -29,6 +29,8 @@ class App(tk.Tk):
 
         self.events: "queue.Queue[tuple]" = queue.Queue()
         self.folder = tk.StringVar()
+        self.target = tk.StringVar()
+        self._auto_target = ""
         self.status = tk.StringVar(value="Wähle den Ordner mit den Videos für dein Fotobuch.")
         self.out_dir = None
         self._build()
@@ -42,6 +44,12 @@ class App(tk.Tk):
         ttk.Label(top, text="Videoordner:").pack(side="left")
         ttk.Entry(top, textvariable=self.folder).pack(side="left", fill="x", expand=True, padx=6)
         ttk.Button(top, text="Auswählen …", command=self._choose).pack(side="left")
+
+        row = ttk.Frame(self)
+        row.pack(fill="x", **pad)
+        ttk.Label(row, text="QR-Codes nach:").pack(side="left")
+        ttk.Entry(row, textvariable=self.target).pack(side="left", fill="x", expand=True, padx=6)
+        ttk.Button(row, text="Auswählen …", command=self._choose_target).pack(side="left")
 
         btns = ttk.Frame(self)
         btns.pack(fill="x", **pad)
@@ -71,8 +79,17 @@ class App(tk.Tk):
         d = filedialog.askdirectory(title="Ordner mit den Videos wählen")
         if d:
             self.folder.set(d)
+            # Zielordner mitziehen, solange der Nutzer keinen eigenen gewählt hat
+            if self.target.get().strip() in ("", self._auto_target):
+                self._auto_target = str(batch.default_out_dir(Path(d)))
+                self.target.set(self._auto_target)
             n = len(batch.find_videos(Path(d)))
             self.status.set(f"{n} Videos gefunden.")
+
+    def _choose_target(self):
+        d = filedialog.askdirectory(title="Wohin sollen die QR-Codes?")
+        if d:
+            self.target.set(d)
 
     def _start(self):
         folder = Path(self.folder.get().strip())
@@ -85,13 +102,15 @@ class App(tk.Tk):
         if not CLIENT_SECRET.exists():
             messagebox.showerror("PixelKino", f"client_secret.json fehlt.\nLege sie hierhin:\n{CLIENT_SECRET.parent}")
             return
+        target = self.target.get().strip()
+        out_dir = Path(target) if target else batch.default_out_dir(folder)
         self.start_btn.configure(state="disabled")
         self.open_btn.configure(state="disabled")
         self._clear_log()
         self.status.set("Anmeldung bei Google … (ggf. im Browser bestätigen)")
-        threading.Thread(target=self._worker, args=(folder,), daemon=True).start()
+        threading.Thread(target=self._worker, args=(folder, out_dir), daemon=True).start()
 
-    def _worker(self, folder: Path):
+    def _worker(self, folder: Path, out_dir: Path):
         q = self.events
         ev = batch.Events(
             on_start=lambda i, n, v: q.put(("start", i, n, v.name)),
@@ -100,7 +119,7 @@ class App(tk.Tk):
             on_error=lambda v, e: q.put(("error", v.name, str(e))),
         )
         try:
-            q.put(("finished", batch.run(folder, ev)))
+            q.put(("finished", batch.run(folder, ev, out_dir=out_dir)))
         except Exception as e:
             q.put(("fatal", str(e)))
 
