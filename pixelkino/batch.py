@@ -6,10 +6,13 @@ die QR-Codes gespeichert werden.
 """
 import csv
 import json
+from datetime import datetime
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Optional
 
+from . import limit
+from .log import log
 from .qr import make_qr
 from .youtube import QuotaExceeded, Uploader
 
@@ -43,6 +46,7 @@ class Result:
     done: List[Path] = field(default_factory=list)
     failed: List[Path] = field(default_factory=list)
     quota_hit: bool = False
+    free_at: Optional[datetime] = None   # voraussichtlich wieder frei
 
 
 def _load_state(path: Path) -> dict:
@@ -95,16 +99,22 @@ def run(folder: Path, events: Optional[Events] = None,
                 uploader = uploader or uploader_factory()
                 state[video.name] = uploader.upload(video, video.stem, events.on_progress)
                 _save_state(state_file, state)
+                limit.clear()
+                log.info("Hochgeladen: %s -> %s", video.name, state[video.name])
                 skipped = False
             url = video_url(state[video.name])
             make_qr(url, out_dir / f"{video.stem}.png")
             result.done.append(video)
             events.on_done(video, url, skipped)
-        except QuotaExceeded:
+        except QuotaExceeded as err:
             result.quota_hit = True
-            events.on_error(video, Exception("YouTube-Tageslimit erreicht, Rest wird beim nächsten Start hochgeladen."))
+            result.free_at = limit.record(str(err))
+            events.on_error(video, Exception(
+                f"YouTube-Tageslimit erreicht, voraussichtlich wieder frei {limit.describe(result.free_at)}. "
+                "Der Rest wird beim nächsten Start hochgeladen."))
             break
         except Exception as err:  # ein kaputtes Video soll den Rest nicht aufhalten
+            log.error("Fehler bei %s: %s", video.name, err)
             result.failed.append(video)
             events.on_error(video, err)
 

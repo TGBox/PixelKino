@@ -34,4 +34,7 @@ def _data_dir() -> Path:
 
 
 CLIENT_SECRET = _client_secret()
-TOKEN = _data_dir() / "token.json"
+DATA_DIR = _data_dir()
+TOKEN = DATA_DIR / "token.json"
+LIMIT_FILE = DATA_DIR / "upload_limit.json"   # wann das YouTube-Tageslimit zuletzt zugeschlagen hat
+LOG_FILE = DATA_DIR / "pixelkino.log"

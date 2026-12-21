@@ -20,7 +20,8 @@ def main() -> int:
     if res.failed:
         print(f"{len(res.failed)} Videos fehlgeschlagen, einfach nochmal starten.")
     if res.quota_hit:
-        print("YouTube-Tageslimit erreicht. Morgen nochmal starten, es geht dort weiter.")
+        print(f"YouTube-Tageslimit erreicht. Voraussichtlich wieder frei {batch.limit.describe(res.free_at)}, "
+              "dann nochmal starten, es geht dort weiter.")
     return 1 if (res.failed or res.quota_hit) else 0
 
 

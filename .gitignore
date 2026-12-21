@@ -21,3 +21,4 @@ upload_state.json
 # Testvideos
 testdata/
 *.spec
+upload_limit.json

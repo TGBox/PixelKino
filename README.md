@@ -39,5 +39,12 @@ Lauf (z. B. YouTube-Tageslimit) macht beim nächsten Start dort weiter und lädt
 - Starten beim Entwickeln: `python PixelKino.pyw`
 - .exe bauen: `build.bat` ausführen. Ergebnis: `dist\PixelKino.exe`, eine einzelne Datei mit eingebetteter
   `client_secret.json`. Die Anmeldung (`token.json`) speichert die .exe unter `%LOCALAPPDATA%\PixelKino`.
+  Dort liegen auch `pixelkino.log` (Logbuch: Uploads, Anmeldung, Fehler) und `upload_limit.json`.
+- YouTube-Tageslimit: Beim ersten Treffer merkt sich die App den Zeitpunkt in `upload_limit.json` und
+  zeigt bis etwa 24 Stunden danach einen Hinweis mit der voraussichtlichen Freigabe an. Nach dem nächsten
+  erfolgreichen Upload verschwindet der Vermerk.
+- Anmeldung: Die App fordert bei der Browser-Anmeldung immer einen Refresh-Token an (`prompt=consent`),
+  damit sie sich danach still erneuern kann. Solange das Google-Projekt im Status *Testing* ist, läuft
+  dieser trotzdem nach 7 Tagen ab.
 - Die .exe nicht weitergeben: Wer sie hat, kann die eingebetteten Zugangsdaten auslesen und das
   API-Kontingent des Google-Projekts mitbenutzen (hochladen kann er trotzdem nur in seinen eigenen Kanal).

@@ -11,6 +11,7 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
+from .log import log
 from .paths import CLIENT_SECRET, TOKEN
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
@@ -22,22 +23,39 @@ class QuotaExceeded(Exception):
     """YouTube erlaubt heute keine weiteren Uploads."""
 
 
+def _save(creds: Credentials) -> None:
+    TOKEN.write_text(creds.to_json(), encoding="utf-8")
+
+
 def get_credentials() -> Credentials:
+    """Gespeicherte Anmeldung nutzen und still erneuern, nur notfalls im Browser anmelden."""
     if not CLIENT_SECRET.exists():
         raise FileNotFoundError(f"client_secret.json fehlt in {CLIENT_SECRET.parent}")
-    creds = Credentials.from_authorized_user_file(str(TOKEN), SCOPES) if TOKEN.exists() else None
+    creds = None
+    if TOKEN.exists():
+        try:
+            creds = Credentials.from_authorized_user_file(str(TOKEN), SCOPES)
+        except (ValueError, OSError) as err:
+            log.warning("Gespeicherte Anmeldung unlesbar (%s), neu anmelden.", err)
     if creds and creds.valid:
         return creds
-    if creds and creds.expired and creds.refresh_token:
+    if creds and creds.refresh_token:
         try:
             creds.refresh(Request())
-            TOKEN.write_text(creds.to_json())
+            _save(creds)
+            log.info("Anmeldung still erneuert.")
             return creds
-        except Exception:
-            pass  # im Testmodus läuft die Anmeldung nach 7 Tagen ab: neu anmelden
+        except Exception as err:  # z. B. invalid_grant: im Testmodus nach 7 Tagen abgelaufen
+            log.warning("Anmeldung konnte nicht erneuert werden (%s), neu anmelden.", err)
+    elif creds:
+        log.warning("Gespeicherte Anmeldung ohne Refresh-Token, neu anmelden.")
     flow = InstalledAppFlow.from_client_secrets_file(str(CLIENT_SECRET), SCOPES)
-    creds = flow.run_local_server(port=0)
-    TOKEN.write_text(creds.to_json())
+    # prompt=consent sorgt dafür, dass Google immer einen Refresh-Token mitschickt.
+    # Ohne ihn liefert Google bei einer erneuten Freigabe keinen, und die Anmeldung
+    # hält nur eine Stunde.
+    creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")
+    _save(creds)
+    log.info("Neu angemeldet (Refresh-Token %s).", "vorhanden" if creds.refresh_token else "FEHLT")
     return creds
 
 

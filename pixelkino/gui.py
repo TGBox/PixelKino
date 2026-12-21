@@ -7,7 +7,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import __version__, batch
+from . import __version__, batch, limit
 from .paths import CLIENT_SECRET
 
 
@@ -34,6 +34,7 @@ class App(tk.Tk):
         self.status = tk.StringVar(value="Wähle den Ordner mit den Videos für dein Fotobuch.")
         self.out_dir = None
         self._build()
+        self._limit_tick()
         self.after(100, self._poll)
 
     # ---------- Aufbau ----------
@@ -58,7 +59,12 @@ class App(tk.Tk):
         self.open_btn = ttk.Button(btns, text="QR-Ordner öffnen", command=self._open_out, state="disabled")
         self.open_btn.pack(side="right")
 
-        ttk.Label(self, textvariable=self.status).pack(fill="x", **pad)
+        # Hinweis auf das YouTube-Tageslimit, nur sichtbar solange es gilt
+        self.limit_text = tk.StringVar()
+        self.limit_label = tk.Label(self, textvariable=self.limit_text, bg="#fde7c4", fg="#7a3e00",
+                                    anchor="w", justify="left", padx=10, pady=6)
+        self._status_label = ttk.Label(self, textvariable=self.status)
+        self._status_label.pack(fill="x", **pad)
         ttk.Label(self, text="Aktuelles Video").pack(anchor="w", padx=12)
         self.bar_video = ttk.Progressbar(self, maximum=1.0)
         self.bar_video.pack(fill="x", padx=12, pady=(0, 6))
@@ -73,6 +79,23 @@ class App(tk.Tk):
         self.log.configure(yscrollcommand=sb.set)
         self.log.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
+
+    # ---------- Upload-Limit ----------
+    def _refresh_limit(self):
+        end = limit.free_at()
+        if end:
+            hit = limit.hit_at()
+            self.limit_text.set(
+                f"⏳ YouTube-Tageslimit erreicht am {hit:%d.%m. um %H:%M} Uhr.\n"
+                f"Uploads voraussichtlich wieder möglich {limit.describe(end)}.")
+            if not self.limit_label.winfo_manager():
+                self.limit_label.pack(fill="x", padx=12, pady=(6, 0), before=self._status_label)
+        elif self.limit_label.winfo_manager():
+            self.limit_label.pack_forget()
+
+    def _limit_tick(self):
+        self._refresh_limit()
+        self.after(60_000, self._limit_tick)
 
     # ---------- Aktionen ----------
     def _choose(self):
@@ -101,6 +124,13 @@ class App(tk.Tk):
             return
         if not CLIENT_SECRET.exists():
             messagebox.showerror("PixelKino", f"client_secret.json fehlt.\nLege sie hierhin:\n{CLIENT_SECRET.parent}")
+            return
+        end = limit.free_at()
+        if end and not messagebox.askyesno(
+                "PixelKino",
+                f"Das YouTube-Tageslimit ist voraussichtlich erst {limit.describe(end)} wieder frei.\n\n"
+                "Schon hochgeladene Videos bekommen trotzdem ihre QR-Codes, neue Uploads "
+                "schlagen vermutlich fehl.\n\nTrotzdem jetzt starten?"):
             return
         target = self.target.get().strip()
         out_dir = Path(target) if target else batch.default_out_dir(folder)
@@ -164,9 +194,10 @@ class App(tk.Tk):
             if res.failed:
                 text += f" {len(res.failed)} fehlgeschlagen, einfach nochmal starten."
             if res.quota_hit:
-                text = (f"YouTube-Tageslimit erreicht ({len(res.done)} fertig). "
-                        "Morgen nochmal starten, es geht dort weiter.")
+                text = (f"YouTube-Tageslimit erreicht ({len(res.done)} fertig). Voraussichtlich wieder frei "
+                        f"{limit.describe(res.free_at)}, dann nochmal starten, es geht dort weiter.")
             self.status.set(text)
+            self._refresh_limit()
             if res.quota_hit or res.failed:
                 messagebox.showinfo("PixelKino", text)
             else:
